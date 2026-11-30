@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Personal Chatting App</title>
+<meta name="theme-color" content="#101827">
+<style>
+:root{--bg:#f7f7f9;--panel:#fff;--panel2:#f0f1f4;--text:#111318;--muted:#777b84;--accent:#1769ee;--danger:#e6543d}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:700}button.secondary{background:var(--panel2);color:var(--text)}button.danger{background:#fce8e5;color:#b3261e}input,textarea{width:100%;padding:13px;border:1px solid #d7d9df;border-radius:12px;background:#fff;color:#111;outline:none}input:focus,textarea:focus{border-color:var(--accent)}.wrap{max-width:760px;margin:auto;padding:18px}.card{background:var(--panel);border:1px solid #e5e6eb;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 35px #0001}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.stack{display:grid;gap:10px}.title{font-size:22px;font-weight:800;margin:5px 0 14px}
+/* Calculator layout modeled on the supplied reference */
+#calculator.calc{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#f7f7f9;display:flex;flex-direction:column;overflow:hidden;z-index:5}
+.calc-top{height:74px;display:flex;align-items:center;justify-content:flex-end;gap:clamp(24px,9vw,58px);padding:0 8%;flex:none;background:#f7f7f9}
+.calc-tool{background:transparent!important;color:#17191d!important;padding:8px!important;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:0!important}
+.calc-tool svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.calc-display-area{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:18px 7% 28px;background:#f7f7f9;overflow:hidden}
+#display{font-size:clamp(34px,8vw,56px);font-weight:400;line-height:1.2;text-align:right;overflow-wrap:anywhere;max-width:100%;color:#17191d;min-height:1.2em}
+.calc-caret{display:inline-block;width:4px;height:1.8em;background:#1769ee;margin-left:3px;vertical-align:middle;animation:blink 1s steps(2,start) infinite}@keyframes blink{to{visibility:hidden}}
+.keys{height:57%;min-height:420px;max-height:740px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:0;background:#fff;padding:0 3% 1%;flex:none}
+.keys button{font-size:clamp(25px,6.2vw,38px);font-weight:400;padding:0;margin:0;background:transparent;color:#111;border-radius:0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;touch-action:manipulation}
+.keys button.calc-blue{color:#1769ee}.keys button.calc-clear{color:#e6533d}.keys button.calc-eq{background:#1769ee;color:#fff;border-radius:28px;width:84%;height:78%;align-self:center;justify-self:center;font-size:clamp(34px,8vw,48px)}
+.keys button svg{width:42px;height:42px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.calc-footer{background:#f7f7f9;height:18px;flex:none}
+.brand{font-weight:900;letter-spacing:.5px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button{flex:1;min-width:70px;padding:10px 8px}.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #e5e6eb}.item:last-child{border-bottom:0}.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#345568;color:#fff;font-weight:800;flex:none}.item-main{flex:1;min-width:0}.item-main b{display:block}.item-main small{color:var(--muted);overflow-wrap:anywhere}.chatbox{height:42vh;min-height:250px;overflow:auto;background:#f0f1f4;border-radius:14px;padding:12px}.attach-row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.attach-row button{flex:1;min-width:70px;padding:10px 8px}.file-note{font-size:12px;color:var(--muted);margin:5px 0 10px;overflow-wrap:anywhere}.bubble{max-width:82%;padding:10px 13px;margin:8px 0;border-radius:14px;background:#e7e9ee;overflow-wrap:anywhere}.bubble.mine{margin-left:auto;background:#d9e7ff}.notice{padding:10px 12px;border-radius:12px;background:#e8eef9;color:#22344d;margin:10px 0}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.tiny{font-size:12px}.hidden-entry{user-select:none}
+#auth,#app{position:relative;z-index:10;background:#f7f7f9;color:#111;min-height:100vh;padding:18px}#auth.card{max-width:620px;margin:20px auto;background:#fff}#app>.card{max-width:760px;margin:0 auto;background:#fff}
+@media(max-height:700px){.keys{height:58%;min-height:330px}.calc-top{height:58px}.calc-display-area{padding-bottom:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="calculator" class="card calc" aria-label="Calculator">
+    <div class="calc-top">
+      <button class="calc-tool" id="calcHistory" aria-label="Calculation history" title="History"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+      <button class="calc-tool" id="calcConvert" aria-label="Currency converter" title="Currency converter"><svg viewBox="0 0 24 24"><path d="M20 7h-5l2-2M4 17h5l-2 2"/><path d="M5 7a8 8 0 0 1 14-1M19 17A8 8 0 0 1 5 18"/><path d="M12 8v8m2-6h-3a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H10"/></svg></button>
+      <button class="calc-tool" id="calcMeasure" aria-label="Unit converter" title="Unit converter"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m13 7 2 2m-5 1 2 2m-5 1 2 2"/></svg></button>
+    </div>
+    <div class="calc-display-area"><div id="display" aria-live="polite"><span class="calc-caret"></span></div></div>
+    <div class="keys" id="keys">
+      <button class="calc-clear" data-key="AC">C</button>
+      <button class="calc-blue" data-key="%">%</button>
+      <button class="calc-blue" data-key="back" aria-label="Backspace"><svg viewBox="0 0 24 24"><path d="M9 4H21V20H9L2 12z"/><path d="m12 9 6 6m0-6-6 6"/></svg></button>
+      <button class="calc-blue" data-key="÷" aria-label="Divide">÷</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button class="calc-blue" data-key="×">×</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button class="calc-blue" data-key="−">−</button>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button class="calc-blue" data-key="+">+</button>
+      <button class="calc-blue" data-key="convert" aria-label="Unit conversion"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="16" rx="1"/><path d="M7 7h3M7 10h3M7 13h3M17 7l4 4-4 4M17 11h4"/></svg></button>
+      <button data-key="0">0</button><button data-key=".">.</button><button class="calc-eq" data-key="=">=</button>
+    </div>
+    <div class="calc-footer"></div>
+  </section>
+
+  <section id="auth" class="card hidden">
+    <div class="top"><div class="title">Personal Chatting App</div><button class="secondary" id="backCalc">Calculator</button></div>
+    <div class="tabs"><button id="showLogin">Login</button><button class="secondary" id="showRegister">Register</button></div>
+    <form id="loginForm" class="stack">
+      <input id="loginEmail" type="email" placeholder="Gmail / Email" autocomplete="email" required>
+      <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button type="submit">Login</button><button type="button" class="secondary" id="forgot">Forgot password?</button>
+    </form>
+    <form id="registerForm" class="stack hidden">
+      <div class="row"><input id="firstName" placeholder="First name" required maxlength="40"><input id="secondName" placeholder="Second name" required maxlength="40"></div>
+      <input id="regEmail" type="email" placeholder="Gmail / Email" autocomplete="email" required>
+      <input id="regPassword" type="password" placeholder="Password (6+ characters)" minlength="6" required>
+      <input id="confirmPassword" type="password" placeholder="Confirm password" minlength="6" required>
+      <button type="submit">Create account</button>
+    </form>
+    <div id="authMsg" class="notice hidden"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card">
+      <div class="top"><div><div class="brand">Personal Chatting App</div><div id="welcome" class="muted"></div></div><button class="secondary" id="logout">Logout</button></div>
+      <div class="tabs">
+        <button data-page="chats">Chats</button><button class="secondary" data-page="search">Search</button><button class="secondary" data-page="requests">Requests</button><button class="secondary" data-page="status">Status</button><button class="secondary" data-page="profile">Profile</button>
+      </div>
+      <div id="appMsg" class="notice hidden"></div>
+      <div id="page"></div>
+    </div>
+  </section>
+</div>
+<script>
+// Calculator runs independently of Firebase/network modules.
+(()=>{
+const $=id=>document.getElementById(id);let expr="",evaluated=false,taps=0,timer=null,history=[];
+function show(){const d=$("display");d.textContent=expr;const c=document.createElement("span");c.className="calc-caret";d.append(c);}
+function resetTaps(){taps=0;clearTimeout(timer);}
+function percentTap(){taps++;clearTimeout(timer);timer=setTimeout(resetTaps,4000);if(taps>=5){resetTaps();if(typeof window.openPersonalChatAuth==="function")window.openPersonalChatAuth();else{document.getElementById("calculator").classList.add("hidden");document.getElementById("auth").classList.remove("hidden");}}}
+function tokenize(s){const out=[];let i=0;while(i<s.length){let c=s[i];if(/\s/.test(c)){i++;continue;}if(/[0-9.]/.test(c)){let st=i,dots=0;while(i<s.length&&/[0-9.]/.test(s[i])){if(s[i]==='.')dots++;if(dots>1)throw Error('invalid number');i++;}out.push({t:'n',v:Number(s.slice(st,i))});continue;}if('+-*/()%'.includes(c)){out.push({t:c});i++;continue;}throw Error('invalid');}out.push({t:'eof'});return out;}
+function evalExpr(s){const ts=tokenize(s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-'));let i=0,peek=()=>ts[i].t,take=()=>ts[i++];function primary(){let t=take();if(t.t==='n')return {v:t.v,p:false};if(t.t==='('){let x=add();if(peek()!==')')throw Error('parenthesis');take();return x;}if(t.t==='+'||t.t==='-'){let x=primary();return {v:t.t==='-'?-x.v:x.v,p:x.p};}throw Error('value');}function post(){let x=primary();while(peek()==='%'){take();x={v:x.v/100,p:true};}return x;}function mul(){let x=post();while(peek()==='*'||peek()==='/'){let op=take().t,y=post();x={v:op==='*'?x.v*y.v:x.v/y.v,p:false};}return x;}function add(){let x=mul();while(peek()==='+'||peek()==='-'){let op=take().t,y=mul(),v=y.p?x.v*y.v:y.v;x={v:op==='+'?x.v+v:x.v-v,p:false};}return x;}let r=add();if(peek()!=='eof'||!Number.isFinite(r.v))throw Error('calculation');return r.v;}
+function press(k){if(k==='%'){percentTap();if(expr==='')expr='0';expr+='%';evaluated=false;show();return;}if(k==='AC'){expr='';evaluated=false;show();return;}if(k==='back'){expr=expr.slice(0,-1);evaluated=false;show();return;}if(k==='='){if(!expr)return;try{let old=expr,v=evalExpr(expr);v=Number(v.toPrecision(12));history.unshift(old+' = '+v);history=history.slice(0,40);expr=String(v);evaluated=true;}catch{expr='Error';evaluated=true;}show();return;}if(k==='convert'){alert('Unit conversion is not connected yet.');return;}if(expr==='Error'){expr='';evaluated=false;}if(evaluated){if(/[0-9.(]/.test(k))expr='';evaluated=false;}if(/[0-9]/.test(k)){let segment=expr.split(/[+−×÷()%]/).pop();if(k==='0'&&expr==='')expr='0';else if(expr==='0'&&k!=='.')expr=k;else expr+=k;}else if(k==='.'){let segment=expr.split(/[+−×÷()%]/).pop();if(!segment.includes('.'))expr+=(segment===''?'0':'')+'.';}else if(['+','−','×','÷'].includes(k)){if(!expr&&k!=='−')return;if(/[+−×÷]$/.test(expr))expr=expr.slice(0,-1)+k;else expr+=k;}else if(k==='('){if(/[0-9)]$/.test(expr))expr+='×';expr+='(';}else if(k===')'){let o=(expr.match(/\(/g)||[]).length,c=(expr.match(/\)/g)||[]).length;if(o>c&&/[0-9)%]$/.test(expr))expr+=')';}show();}
+$("keys").addEventListener('click',e=>{let b=e.target.closest('button[data-key]');if(b)press(b.dataset.key);});document.addEventListener('keydown',e=>{if($("calculator").classList.contains('hidden'))return;let m={'*':'×','/':'÷','Enter':'=','Backspace':'back','Escape':'AC','-':'−'},k=m[e.key]||e.key;if(/^[0-9.+()]$/.test(k)||['×','÷','=','back','AC','+','−','%'].includes(k)){e.preventDefault();press(k);}});
+$("calcHistory").onclick=()=>alert(history.length?history.join('\n'):'No calculation history yet.');$("calcConvert").onclick=()=>alert('Currency conversion requires a live exchange-rate service; not connected yet.');$("calcMeasure").onclick=()=>alert('Unit conversion is not connected yet.');show();window.__calculatorReset=()=>{expr='';show();};
+})();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, collection, query, where, getDocs, addDoc, updateDoc, serverTimestamp, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyApGGr0kVO6mLE5SEk5I_U2DA4A7SSIbN8",
+  authDomain: "chatapp-853df.firebaseapp.com",
+  projectId: "chatapp-853df",
+  storageBucket: "chatapp-853df.firebasestorage.app",
+  messagingSenderId: "215578104209",
+  appId: "1:215578104209:web:5ba766a9116c96b1c70a30",
+  measurementId: "G-1E5VQXD3DM"
+};
+const appFirebase=initializeApp(firebaseConfig), auth=getAuth(appFirebase), db=getFirestore(appFirebase), storage=getStorage(appFirebase);
+const $=id=>document.getElementById(id);
+let currentUser=null, profile=null, activePage="chats", activeFriend=null, unsubscribeMessages=null;
+function message(el,text){el.textContent=text;el.classList.remove("hidden");setTimeout(()=>el.classList.add("hidden"),5000)}
+function authMessage(text){message($("authMsg"),text)}
+function appMessage(text){message($("appMsg"),text)}
+function showAuth(which="login"){ $("calculator").classList.add("hidden");$("app").classList.add("hidden");$("auth").classList.remove("hidden");$("loginForm").classList.toggle("hidden",which!=="login");$("registerForm").classList.toggle("hidden",which!=="register");}
+function showCalculator(){ $("auth").classList.add("hidden");$("app").classList.add("hidden");$("calculator").classList.remove("hidden");}
+window.openPersonalChatAuth=()=>showAuth("login");
+$("backCalc").onclick=showCalculator;$("showLogin").onclick=()=>showAuth("login");$("showRegister").onclick=()=>showAuth("register");
+
+$("loginForm").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);authMessage("Login successful.");}catch{authMessage("Invalid email or password.");}};
+$("registerForm").onsubmit=async e=>{e.preventDefault();let p=$("regPassword").value;if(p!==$("confirmPassword").value){authMessage("Passwords do not match.");return;}try{const cred=await createUserWithEmailAndPassword(auth,$("regEmail").value.trim(),p);const publicUID="PCA-"+Math.random().toString(36).slice(2,8).toUpperCase();await setDoc(doc(db,"users",cred.user.uid),{firstName:$("firstName").value.trim(),secondName:$("secondName").value.trim(),email:cred.user.email,publicUID,about:"Available on Personal Chatting App",createdAt:serverTimestamp()});authMessage("Account created.");}catch(err){authMessage(err.code==="auth/email-already-in-use"?"Email already registered.":"Could not create account. Check Firebase setup and try again.");}};
+$("forgot").onclick=async()=>{const email=$("loginEmail").value.trim();if(!email){authMessage("Enter your email first.");return;}try{await sendPasswordResetEmail(auth,email);authMessage("Password reset email sent.");}catch{authMessage("Could not send reset email. Check the email address.");}};
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){showCalculator();return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()){profile={firstName:user.displayName||"User",secondName:"",email:user.email,publicUID:"PCA-"+user.uid.slice(0,6).toUpperCase()};await setDoc(doc(db,"users",user.uid),profile,{merge:true});}else profile=snap.data();$("welcome").textContent=(profile.firstName||"") +" "+(profile.secondName||"");$("calculator").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");renderPage();}catch{showAuth();authMessage("Profile could not load. Check Firestore rules.");}});
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{activePage=b.dataset.page;activeFriend=null;renderPage();});
+function safe(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function renderPage(){if(unsubscribeMessages){unsubscribeMessages();unsubscribeMessages=null;}const p=$("page");p.innerHTML="";if(activePage==="chats"){p.innerHTML='<div class="title">Your chats</div><div id="chatList" class="muted">Loading friends…</div>';try{const qy=query(collection(db,"friendships"),where("members","array-contains",currentUser.uid));const ss=await getDocs(qy);let list=[];for(const d of ss.docs){let ids=d.data().members||[],other=ids.find(x=>x!==currentUser.uid);if(!other)continue;let us=await getDoc(doc(db,"users",other));if(us.exists())list.push({uid:other,...us.data()});}const box=$("chatList");box.innerHTML=list.length?"":'<div class="notice">No friends yet. Search a friend by UID.</div>';list.forEach(u=>{let div=document.createElement("div");div.className="item";div.innerHTML=`<div class="avatar">${safe((u.firstName||"U")[0])}</div><div class="item-main"><b>${safe(u.firstName)} ${safe(u.secondName)}</b><small>${safe(u.publicUID)}</small></div><button class="secondary">Chat</button>`;div.querySelector("button").onclick=()=>openChat(u);box.append(div);});}catch{appMessage("Could not load chats. Check Firestore rules.");}}
+else if(activePage==="search"){p.innerHTML='<div class="title">Find a friend</div><div class="row"><input id="uidSearch" placeholder="Enter friend UID"><button id="findUid">Search</button></div><div id="searchResult"></div>'; $("findUid").onclick=searchUID;}
+else if(activePage==="requests"){p.innerHTML='<div class="title">Friend requests</div><div id="requestsList" class="muted">Loading…</div>';loadRequests();}
+else if(activePage==="status"){p.innerHTML='<div class="title">Status</div><p class="muted">Status posting and media sharing will be added in the next update.</p><div class="notice">Only accepted friends will be able to view your status.</div>';}
+else if(activePage==="profile"){p.innerHTML=`<div class="title">Profile</div><div class="card"><b>${safe(profile.firstName)} ${safe(profile.secondName)}</b><p class="muted">${safe(profile.email)}</p><p>Your UID: <b>${safe(profile.publicUID)}</b></p></div><form id="editProfile" class="stack"><input id="editFirst" value="${safe(profile.firstName||"")}" placeholder="First name" required><input id="editSecond" value="${safe(profile.secondName||"")}" placeholder="Second name" required><textarea id="editAbout" placeholder="About">${safe(profile.about||"")}</textarea><button>Save profile</button></form><div class="card"><div class="title">Change password</div><form id="changePass" class="stack"><input id="oldPass" type="password" placeholder="Current password" required><input id="newPass" type="password" placeholder="New password (6+ characters)" minlength="6" required><button>Update password</button></form></div><div class="card"><div class="title">Friends</div><div id="myFriends" class="muted">Loading…</div></div><div class="card"><b>About Personal Chatting App</b><p class="muted">A simple, lightweight place to stay connected with friends using your unique Personal ID. Chat, share and keep in touch.</p></div>`;$("editProfile").onsubmit=saveProfile;$("changePass").onsubmit=changePass;loadFriends();}
+}
+async function searchUID(){const uid=$("uidSearch").value.trim(),r=$("searchResult");r.innerHTML="";if(!uid){r.textContent="Enter a UID.";return;}try{const qy=query(collection(db,"users"),where("publicUID","==",uid));const ss=await getDocs(qy);if(ss.empty){r.textContent="User not found.";return;}const d=ss.docs[0];if(d.id===currentUser.uid){r.textContent="This is your own UID.";return;}const u=d.data();r.innerHTML=`<div class="item"><div class="avatar">${safe((u.firstName||"U")[0])}</div><div class="item-main"><b>${safe(u.firstName)} ${safe(u.secondName)}</b><small>${safe(u.publicUID)}</small></div><button id="sendRequest">Add Friend</button></div>`;$("sendRequest").onclick=async()=>{try{await addDoc(collection(db,"friendRequests"),{senderUID:currentUser.uid,receiverUID:d.id,status:"pending",createdAt:serverTimestamp()});appMessage("Friend request sent.");}catch{appMessage("Could not send request. Check Firestore rules.");}};}catch{r.textContent="Search failed. Check Firestore rules.";}}
+async function loadRequests(){try{const qy=query(collection(db,"friendRequests"),where("receiverUID","==",currentUser.uid),where("status","==","pending"));const ss=await getDocs(qy),box=$("requestsList");box.innerHTML=ss.empty?"No pending requests.":"";for(const d of ss.docs){const data=d.data(),us=await getDoc(doc(db,"users",data.senderUID)),u=us.exists()?us.data():{};const div=document.createElement("div");div.className="item";div.innerHTML=`<div class="item-main"><b>${safe(u.firstName)} ${safe(u.secondName)}</b><small>${safe(u.publicUID)}</small></div><button>Accept</button><button class="danger">Reject</button>`;div.children[1].onclick=async()=>{try{await updateDoc(d.ref,{status:"accepted"});const key=[currentUser.uid,data.senderUID].sort().join("_");await setDoc(doc(db,"friendships",key),{members:[currentUser.uid,data.senderUID],createdAt:serverTimestamp()});renderPage();}catch{appMessage("Could not accept request. Check rules.");}};div.children[2].onclick=async()=>{try{await updateDoc(d.ref,{status:"rejected"});renderPage();}catch{appMessage("Could not reject request.");}};box.append(div);}}catch{$("requestsList").textContent="Could not load requests. Check Firestore rules.";}}
+async function loadFriends(){try{const ss=await getDocs(query(collection(db,"friendships"),where("members","array-contains",currentUser.uid))),box=$("myFriends");box.innerHTML=ss.empty?"No friends yet.":"";for(const d of ss.docs){const other=d.data().members.find(x=>x!==currentUser.uid);const us=await getDoc(doc(db,"users",other));if(us.exists()){const u=us.data(),div=document.createElement("div");div.className="item";div.textContent=(u.firstName||"")+" "+(u.secondName||"")+" — "+(u.publicUID||"");box.append(div);}}catch{$("myFriends").textContent="Could not load friends.";}}
+async function saveProfile(e){e.preventDefault();try{profile={...profile,firstName:$("editFirst").value.trim(),secondName:$("editSecond").value.trim(),about:$("editAbout").value.trim()};await setDoc(doc(db,"users",currentUser.uid),profile,{merge:true});$("welcome").textContent=profile.firstName+" "+profile.secondName;appMessage("Profile updated.");}catch{appMessage("Could not update profile.");}}
+async function changePass(e){e.preventDefault();try{const credential=EmailAuthProvider.credential(currentUser.email,$("oldPass").value);await reauthenticateWithCredential(currentUser,credential);await updatePassword(currentUser,$("newPass").value);appMessage("Password updated.");$("changePass").reset();}catch{appMessage("Password update failed. Check your current password.");}}
+async function openChat(friend){activeFriend=friend;const chatID=[currentUser.uid,friend.uid].sort().join("_");if(unsubscribeMessages)unsubscribeMessages();$("page").innerHTML=`<div class="top"><div class="title">${safe(friend.firstName)} ${safe(friend.secondName)}</div><button class="secondary" id="backChats">Back</button></div><div id="messages" class="chatbox"></div><div class="attach-row"><button type="button" class="secondary" id="pickImage">Image</button><button type="button" class="secondary" id="pickVideo">Video</button><button type="button" class="secondary" id="pickAudio">Audio / Voice</button></div><input class="hidden" type="file" id="imageFile" accept="image/*"><input class="hidden" type="file" id="videoFile" accept="video/*"><input class="hidden" type="file" id="audioFile" accept="audio/*"><div id="fileNote" class="file-note">Text chat is active. Media upload buttons are prepared but not connected yet.</div><form id="sendText" class="row" style="margin-top:10px"><input id="messageText" placeholder="Message…" maxlength="4000" required><button>Send</button></form><p class="muted">Text chat is active. Media, voice notes and status will be added in later updates.</p>`;$("backChats").onclick=()=>{activePage="chats";renderPage();};$("pickImage").onclick=()=> $("imageFile").click();$("pickVideo").onclick=()=> $("videoFile").click();$("pickAudio").onclick=()=> $("audioFile").click();["imageFile","videoFile","audioFile"].forEach(id=>{const input=$(id);input.onchange=()=>{const f=input.files&&input.files[0];$("fileNote").textContent=f?("Selected: "+f.name+" — upload is not connected yet."):"No file selected.";};});$("sendText").onsubmit=async e=>{e.preventDefault();const textValue=$("messageText").value.trim();if(!textValue)return;try{await addDoc(collection(db,"chats",chatID,"messages"),{senderUID:currentUser.uid,text:textValue,type:"text",createdAt:serverTimestamp()});await setDoc(doc(db,"chats",chatID),{members:[currentUser.uid,friend.uid],lastMessage:textValue,updatedAt:serverTimestamp()},{merge:true});$("messageText").value="";}catch{appMessage("Message could not send. Check Firestore rules.");}};unsubscribeMessages=onSnapshot(query(collection(db,"chats",chatID,"messages"),orderBy("createdAt","asc"),limit(100)),ss=>{const box=$("messages");if(!box)return;box.innerHTML="";ss.forEach(d=>{const m=d.data(),div=document.createElement("div");div.className="bubble"+(m.senderUID===currentUser.uid?" mine":"");div.textContent=m.text||"";box.append(div);});box.scrollTop=box.scrollHeight;},()=>appMessage("Messages could not load. Check Firestore rules."));}
+</script>
+</body>
+</html>
